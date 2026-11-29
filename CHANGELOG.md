@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.2.48](https://github.com/tomatobybike/wukong-deploy/compare/v1.2.47...v1.2.48) (2026-11-29)
+
+
+### Features
+
+* **cli:** 🎸 配置收拢到专属目录并将备份移出项目目录 ([32e25b6](https://github.com/tomatobybike/wukong-deploy/commit/32e25b66b656ebff8ebd7f57df1d9b1ccc848f35))
+
 ### [1.2.47](https://github.com/tomatobybike/wukong-deploy/compare/v1.2.46...v1.2.47) (2026-08-12)
 
 ### [1.2.46](https://github.com/tomatobybike/wukong-deploy/compare/v1.2.45...v1.2.46) (2026-08-08)
