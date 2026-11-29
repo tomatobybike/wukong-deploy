@@ -63,7 +63,7 @@ const result = await build({
     __VERSION__: JSON.stringify(pkg.version),
     __PKG_NAME__: JSON.stringify(pkg.name)
   },
-  external: ['./config/config.mjs', '*.node'],
+  external: ['./.wukong-deploy/config.mjs', '*.node'],
   minify: true,
   metafile: analyzeMode // 只有分析模式才生成 metafile
 })

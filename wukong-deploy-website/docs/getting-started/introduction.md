@@ -42,7 +42,7 @@ wukong-deploy init
 2. Edit configuration file:
 
 ```javascript
-// config/config.mjs
+// .wukong-deploy/config.mjs
 export default {
   servers: {
     dev: {

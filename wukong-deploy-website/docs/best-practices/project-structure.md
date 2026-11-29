@@ -8,16 +8,15 @@ A well-organized project structure is crucial for efficient deployment. Below is
 
 ```
 project-root/
-├── .env.wukong            # Environment variables file（server password）
-├── backup/                # Backup .env.wukong && config.mjs directory
-│   ├── .env.wukong       # Backup .env.wukong
-│   ├── config.mjs         # Backup config.mjs
-├── config/                # Deployment config directory
-│   ├── config.mjs         # config
+├── .wukong-deploy/        # wukong-deploy config & env directory (gitignored)
+│   ├── config.mjs         # Deployment config
+│   ├── .env.wukong        # Environment variables (server password)
 ├── logs/                  # Deployment logs directory
 │   ├── 2020-08-08/     # year-month-day logs directory
 │       ├── wukong.log     # log
 ```
+
+> Backups are stored in `~/.wukong-deploy/backups/`, outside the project directory. Old `backup/` folders left by earlier versions are left untouched.
 
 ## Best Practices
 

@@ -28,7 +28,7 @@ English | [简体中文](./README.zh-CN.md)
 - [🚀 Usage](#-usage)
   - [CLI Commands](#cli-commands)
 - [⚙️ Configuration](#️-configuration)
-  - [`config/config.mjs`](#configconfigmjs)
+  - [`.wukong-deploy/config.mjs`](#wukong-deployconfigmjs)
     - [Upload Command (SPA Frontend Deployment) (version \>=1.2.42)](#upload-command-spa-frontend-deployment-version-1242)
 - [➕ Adding Multiple Servers](#-adding-multiple-servers)
 - [🌱 Environment Variables](#-environment-variables)
@@ -78,10 +78,14 @@ yarn global add wukong-deploy
 ### CLI Commands
 
 ```bash
-wukong-deploy init       # Generate .env.wukong and config/config.mjs
+wukong-deploy init       # Generate .wukong-deploy/config.mjs and .wukong-deploy/.env.wukong
 wukong-deploy deploy     # Interactive deployment
 wukong-deploy deploy dev # Deploy using specific server key
+wukong-deploy backup     # Back up config & env to ~/.wukong-deploy/backups/
+wukong-deploy clear      # Clear backups in ~/.wukong-deploy/backups/
 ```
+
+> Backups go to `~/.wukong-deploy/backups/`, never into the project directory, so passwords in `.env.wukong` cannot be committed or packed with a public project.
 
 Set environment variables on the fly:
 
@@ -93,7 +97,9 @@ WUKONG_LANG=en WUKONG_DEBUG=1 wukong-deploy deploy
 
 ## ⚙️ Configuration
 
-### `config/config.mjs`
+### `.wukong-deploy/config.mjs`
+
+> Legacy `config/config.mjs` and root `.env.wukong` are still read as fallbacks. Run `wukong-deploy init` to migrate them into `.wukong-deploy/` (original files are kept).
 
 ```js
 export default {
@@ -384,7 +390,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 
 - **Server login failure**:
 
-  - Please verify that the password in `.env.wukong` and the username in `config/config.mjs` are correct.
+  - Please verify that the password in `.wukong-deploy/.env.wukong` and the username in `.wukong-deploy/config.mjs` are correct.
 
 - **PowerShell Error: Cannot load file `wukong-deploy.ps1` (execution policy restriction)**:
 

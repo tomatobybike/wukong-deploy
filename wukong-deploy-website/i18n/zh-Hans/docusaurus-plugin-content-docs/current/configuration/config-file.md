@@ -6,7 +6,7 @@ sidebar_position: 1
 
 ## 配置文件结构
 
-wukong-deploy 使用 `config/config.mjs` 作为主要配置文件。这是一个 ES Module 文件，需要默认导出一个配置对象。
+wukong-deploy 使用 `.wukong-deploy/config.mjs` 作为主要配置文件。这是一个 ES Module 文件，需要默认导出一个配置对象。旧路径 `config/config.mjs` 仍会作为兼容回退读取，可运行 `wukong-deploy init` 迁移到 `.wukong-deploy/`（原文件会保留）。
 
 基本结构如下：
 

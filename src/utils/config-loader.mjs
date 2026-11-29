@@ -4,26 +4,33 @@
  * @author: King Monkey
  * @created: 2025-08-01 15:00
  */
-import fs from 'fs-extra'
-import path from 'node:path'
-
+import {
+  CONFIG_DIR_NAME,
+  CONFIG_FILE_NAME,
+  getConfigPaths,
+  shouldWarnLegacy
+} from './configPaths.mjs'
 import { devLog } from './devLog.mjs'
-import { i18nError } from './i18n.mjs'
+import { i18nError, i18nLogNative } from './i18n.mjs'
 import { pathToFileUrl } from './pathToFileUrl.mjs'
 
-const rootDir = process.cwd()
-// 使用path.join确保跨平台兼容性
-const configFile = path.resolve(rootDir, path.join('config', 'config.mjs'))
-
-// 调试信息
-devLog(`配置加载器 - 工作目录: ${rootDir}`)
-devLog(`配置加载器 - 配置文件路径: ${configFile}`)
-
 export async function getServerList() {
-  // 检查配置文件是否存在
-  if (!(await fs.pathExists(configFile))) {
+  const rootDir = process.cwd()
+  const configPaths = getConfigPaths(rootDir)
+  const configFile = configPaths.resolved
+
+  devLog(`配置加载器 - 工作目录: ${rootDir}`)
+  devLog(`配置加载器 - 配置文件路径: ${configFile}`)
+
+  if (!configPaths.exists) {
     i18nError('configFileNotExist', { file: configFile })
     return []
+  }
+  if (shouldWarnLegacy(configPaths)) {
+    i18nLogNative('path.legacyConfig', [
+      `config/${CONFIG_FILE_NAME}`,
+      `${CONFIG_DIR_NAME}/${CONFIG_FILE_NAME}`
+    ])
   }
 
   try {

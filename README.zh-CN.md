@@ -28,7 +28,7 @@
 - [🚀 使用方法](#-使用方法)
   - [命令行命令](#命令行命令)
 - [⚙️ 配置](#️-配置)
-  - [`config/config.mjs`](#configconfigmjs)
+  - [`.wukong-deploy/config.mjs`](#wukong-deployconfigmjs)
     - [上传命令（SPA 前端部署）(version \>=1.2.42)](#上传命令spa-前端部署version-1242)
 - [➕ 添加多台服务器](#-添加多台服务器)
 - [🌱 环境变量](#-环境变量)
@@ -78,10 +78,14 @@ yarn global add wukong-deploy
 ### 命令行命令
 
 ```bash
-wukong-deploy init       # 生成 .env.wukong 和 config/config.mjs
+wukong-deploy init       # 生成 .wukong-deploy/config.mjs 和 .wukong-deploy/.env.wukong
 wukong-deploy deploy     # 交互式部署
 wukong-deploy deploy dev # 部署指定服务器配置
+wukong-deploy backup     # 备份配置与密钥到 ~/.wukong-deploy/backups/
+wukong-deploy clear      # 清空 ~/.wukong-deploy/backups/ 中的备份
 ```
+
+> 备份始终写入 `~/.wukong-deploy/backups/`，不会落在项目目录，避免公开项目误提交 `.env.wukong` 中的密码或将其随项目一起打包。
 
 可临时设置环境变量：
 
@@ -93,7 +97,9 @@ WUKONG_LANG=en WUKONG_DEBUG=1 wukong-deploy deploy
 
 ## ⚙️ 配置
 
-### `config/config.mjs`
+### `.wukong-deploy/config.mjs`
+
+> 旧路径 `config/config.mjs` 与根目录 `.env.wukong` 仍会作为兼容回退读取。可运行 `wukong-deploy init` 迁移到 `.wukong-deploy/`（原文件会保留）。
 
 ```js
 export default {
@@ -381,7 +387,7 @@ WUKONG_LANG=en   # Force English
 - **Windows 终端乱码**：建议使用支持 UTF-8 的终端，如 Windows Terminal
 - **无 emoji 显示**：设置 `WUKONG_NO_EMOJI=1`
 - **服务器登录失败**：
-  - 请确认`.env.wukong`中的密码和`config/config.mjs`的username是否正确
+  - 请确认`.wukong-deploy/.env.wukong`中的密码和`.wukong-deploy/config.mjs`的username是否正确
 - **❌ PowerShell 报错：无法加载文件 `wukong-deploy.ps1`（执行策略限制）**：
 
   - 原因：PowerShell 默认禁止执行 .ps1 脚本。通过 npm install -g 安装时会自动创建 .ps1 启动脚本，而 yarn global add 仅生成 .cmd 文件，因此不会触发该限制。

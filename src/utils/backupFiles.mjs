@@ -8,12 +8,23 @@ import { format } from 'date-fns'
 import fs from 'fs-extra'
 import path from 'path'
 
+import {
+  CONFIG_DIR_NAME,
+  CONFIG_FILE_NAME,
+  ENV_FILE_NAME,
+  getBackupRoot
+} from './configPaths.mjs'
 import { devLog } from './devLog.mjs'
 import { i18nLogNative } from './i18n.mjs'
 
-const rootDir = process.cwd()
-
-export async function backupFiles(configPath, envPath) {
+export async function backupFiles(
+  configPath,
+  envPath,
+  {
+    configName = `${CONFIG_DIR_NAME}/${CONFIG_FILE_NAME}`,
+    envName = `${CONFIG_DIR_NAME}/${ENV_FILE_NAME}`
+  } = {}
+) {
   if (!configPath || !envPath) {
     throw new Error('Missing paths')
   }
@@ -27,19 +38,25 @@ export async function backupFiles(configPath, envPath) {
   }
 
   const timestamp = format(new Date(), 'yyyy-MM-dd-HH-mm-ss')
-  const backupDir = path.join(rootDir, 'backup', timestamp)
+  const backupRoot = getBackupRoot()
+  let backupDir = path.join(backupRoot, timestamp)
+  let suffix = 2
+  while (fs.existsSync(backupDir)) {
+    backupDir = path.join(backupRoot, `${timestamp}-${suffix}`)
+    suffix += 1
+  }
 
   await fs.ensureDir(backupDir)
   const backedUp = []
 
   if (await fs.pathExists(configPath)) {
     await fs.copy(configPath, path.join(backupDir, 'config.mjs'))
-    backedUp.push('config/config.mjs')
+    backedUp.push(configName)
   }
 
   if (await fs.pathExists(envPath)) {
     await fs.copy(envPath, path.join(backupDir, '.env.wukong'))
-    backedUp.push('.env.wukong')
+    backedUp.push(envName)
   }
 
   devLog(`📦 备份成功：${backedUp.join(', ')} → ${backupDir}`)

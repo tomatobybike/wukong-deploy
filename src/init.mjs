@@ -5,9 +5,17 @@
  * @created: 2025-08-02 01:49
  */
 import fs from 'fs-extra'
-import path from 'path'
 
 import { backupFiles } from './utils/backupFiles.mjs'
+import {
+  CONFIG_DIR_NAME,
+  CONFIG_FILE_NAME,
+  ENV_FILE_NAME,
+  ensureGitignoreRule,
+  getConfigPaths,
+  getEnvPaths,
+  migrateLegacyFiles
+} from './utils/configPaths.mjs'
 import { devLog } from './utils/devLog.mjs'
 import {
   generateConfigContent,
@@ -24,30 +32,61 @@ const forceOverwrite =
 
 export default async function init(spinner) {
   const lang = getLang()
-  // 调试信息，帮助排查Windows问题
 
   devLog(`当前工作目录: ${rootDir}`)
 
-  // 使用path.join确保跨平台兼容性
-  const configPath = path.resolve(rootDir, path.join('config', 'config.mjs'))
-  const envPath = path.resolve(rootDir, '.env.wukong')
+  const config = getConfigPaths(rootDir)
+  const env = getEnvPaths(rootDir)
+  const configPath = config.primary
+  const envPath = env.primary
 
-  // 打印路径信息
   devLog(`配置文件路径: ${configPath}`)
   devLog(`环境文件路径: ${envPath}`)
 
-  // 检查文件是否存在
+  let skipWriteConfig = false
+  let skipWriteEnv = false
+
+  const legacyFiles = []
+  if (config.usedLegacy) legacyFiles.push(`config/${CONFIG_FILE_NAME}`)
+  if (env.usedLegacy) legacyFiles.push(ENV_FILE_NAME)
+
+  if (legacyFiles.length > 0) {
+    spinner.stop()
+    i18nLogNative('filesExist', { files: legacyFiles.join(', ') })
+
+    const { migrate } = await promptWithSpinnerStop(spinner, [
+      {
+        type: 'confirm',
+        name: 'migrate',
+        message: i18nGetRaw('file.confirmMigrate'),
+        default: true
+      }
+    ])
+
+    if (migrate) {
+      spinner.start(i18nGetRaw('file.migrating'))
+      const migrated = await migrateLegacyFiles(rootDir)
+      skipWriteConfig = migrated.includes(`config/${CONFIG_FILE_NAME}`)
+      skipWriteEnv = migrated.includes(ENV_FILE_NAME)
+      i18nLogNative('file.migrated', { files: migrated.join(', ') })
+    }
+  }
+
   const configExists = await fs.pathExists(configPath)
   const envExists = await fs.pathExists(envPath)
+  const willWriteConfig = !skipWriteConfig
+  const willWriteEnv = !skipWriteEnv
+  const existingTargets = []
+  if (willWriteConfig && configExists) {
+    existingTargets.push(`${CONFIG_DIR_NAME}/${CONFIG_FILE_NAME}`)
+  }
+  if (willWriteEnv && envExists) {
+    existingTargets.push(`${CONFIG_DIR_NAME}/${ENV_FILE_NAME}`)
+  }
 
-  // 如果文件存在且没有强制覆盖参数，则询问用户
-  if ((configExists || envExists) && !forceOverwrite) {
-    const existingFiles = []
-    if (configExists) existingFiles.push('config/config.mjs')
-    if (envExists) existingFiles.push('.env.wukong')
+  if (existingTargets.length > 0 && !forceOverwrite) {
     spinner.stop()
-
-    i18nLogNative('filesExist', { files: existingFiles.join(', ') })
+    i18nLogNative('filesExist', { files: existingTargets.join(', ') })
 
     const { overwrite } = await promptWithSpinnerStop(spinner, [
       {
@@ -63,34 +102,32 @@ export default async function init(spinner) {
       process.exit(1)
       return
     }
-    await backupFiles(configPath, envPath)
-    spinner.start(i18nGetRaw('file.overwriting'))
+    await backupFiles(configPath, envPath, {
+      configName: `${CONFIG_DIR_NAME}/${CONFIG_FILE_NAME}`,
+      envName: `${CONFIG_DIR_NAME}/${ENV_FILE_NAME}`
+    })
   }
-  const startString = i18nGetRaw('file.overwriting')
-  spinner.start(startString)
-  // 确保目录存在，并打印调试信息
-  const configDir = path.dirname(configPath)
-  devLog(`创建配置目录: ${configDir}`)
 
-  await fs.ensureDir(configDir)
-  devLog(`写入配置文件: ${configPath}`)
+  if (willWriteConfig || willWriteEnv) {
+    spinner.start(i18nGetRaw('file.overwriting'))
+    await fs.ensureDir(config.dir)
+    devLog(`创建配置目录: ${config.dir}`)
 
-  const configContent = generateConfigContent(lang)
+    if (willWriteConfig) {
+      devLog(`写入配置文件: ${configPath}`)
+      await fs.writeFile(configPath, generateConfigContent(lang))
+    }
+    if (willWriteEnv) {
+      devLog(`写入环境文件: ${envPath}`)
+      await fs.writeFile(envPath, generateConfigPasswordContent(lang))
+    }
+  }
 
-  await fs.writeFile(configPath, configContent)
+  if (await ensureGitignoreRule(rootDir)) {
+    i18nLogNative('file.gitignoreAdded')
+  }
 
-  devLog(`写入环境文件: ${envPath}`)
-
-  const configPasswordContent = generateConfigPasswordContent(lang)
-
-  await fs.writeFile(envPath, configPasswordContent)
-
-  // 验证文件是否成功创建
-  const configCreated = await fs.pathExists(configPath)
-  const envCreated = await fs.pathExists(envPath)
-
-  devLog(`配置文件创建状态: ${configCreated ? '成功' : '失败'}`)
-  devLog(`环境文件创建状态: ${envCreated ? '成功' : '失败'}`)
-
+  devLog(`配置文件创建状态: ${(await fs.pathExists(configPath)) ? '成功' : '失败'}`)
+  devLog(`环境文件创建状态: ${(await fs.pathExists(envPath)) ? '成功' : '失败'}`)
   devLog(`✅ 已生成 ${configPath} 和 ${envPath} 文件`)
 }

@@ -25,10 +25,10 @@ export default {
 
 ## 环境变量文件
 
-wukong-deploy 会从 `.env.wukong`（由 `wukong-deploy init` 生成）中加载环境变量：
+wukong-deploy 会从 `.wukong-deploy/.env.wukong`（由 `wukong-deploy init` 生成）中加载环境变量：
 
 ```bash
-# .env.wukong
+# .wukong-deploy/.env.wukong
 
 PROD_SERVER_PASSWORD=your-secure-password
 ```
@@ -37,7 +37,8 @@ PROD_SERVER_PASSWORD=your-secure-password
 
 ```bash
 # .env.dev        — 指定环境的覆盖文件（如 wukong-deploy deploy dev）
-# .env.wukong     — 由 `wukong-deploy init` 生成的默认文件
+# .wukong-deploy/.env.wukong — 由 `wukong-deploy init` 生成的默认文件
+# .env.wukong     — 旧版默认文件（仍作为回退读取）
 # .env            — 旧版文件（仍作为回退读取）
 ```
 
@@ -54,16 +55,17 @@ NODE_ENV=production wukong-deploy deploy
 1. 命令行参数
 2. 环境变量（shell 导出）
 3. `.env.{target}`（如 `.env.dev`、`.env.prod`）—— 指定环境的覆盖
-4. `.env.wukong` —— 由 `wukong-deploy init` 生成的默认文件
-5. `.env` —— 旧版回退（仅当上述文件均不存在时使用）
+4. `.wukong-deploy/.env.wukong` —— 由 `wukong-deploy init` 生成的默认文件
+5. `.env.wukong` —— 旧版默认文件（仅当上述文件不存在时使用）
+6. `.env` —— 旧版回退（仅当上述文件均不存在时使用）
 
 ## 兼容性
 
-> 在 v1.2.42 之前使用 `.env`。当前版本仍会读取 `.env` 作为回退，但 `.env.wukong`（由 `wukong-deploy init` 生成）优先级更高。你也可以提供指定环境的 `.env.{target}`（如 `.env.dev`）来覆盖某个服务器的变量。
+> 默认文件已改为 `.wukong-deploy/config.mjs` 和 `.wukong-deploy/.env.wukong`。旧路径 `config/config.mjs` 与根目录 `.env.wukong` 仍会作为回退读取，可运行 `wukong-deploy init` 迁移到 `.wukong-deploy/`（原文件会保留）。指定环境的 `.env.{target}` 仍可覆盖某个服务器的变量。
 
 ## 安全建议
 
-1. 不要将 `.env`、`.env.wukong` 或 `.env.{target}` 文件提交到版本控制
+1. 将 `.wukong-deploy/` 加入 `.gitignore`（`wukong-deploy init` 会自动添加）；不要将 `.env`、`.env.wukong` 或 `.env.{target}` 文件提交到版本控制。备份写入 `~/.wukong-deploy/backups/`，不会落在项目目录。
 2. 使用 `.env.example`（或 `.env.wukong.example`）作为模板
 3. 设置合适的文件权限
 4. 定期更新密钥和密码

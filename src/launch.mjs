@@ -5,11 +5,15 @@
  * @created: 2025-08-01 15:00
  */
 import { spawn } from 'child_process'
-import dotenv from 'dotenv'
-import fs from 'fs-extra'
 import { NodeSSH } from 'node-ssh'
-import path from 'path'
 
+import {
+  CONFIG_DIR_NAME,
+  CONFIG_FILE_NAME,
+  getConfigPaths,
+  loadEnvFiles,
+  shouldWarnLegacy
+} from './utils/configPaths.mjs'
 import { devLog } from './utils/devLog.mjs'
 import { e } from './utils/emoji.mjs'
 import { exitWithTime } from './utils/exitWithTime.mjs'
@@ -28,42 +32,31 @@ import { uploadWithCompress } from './utils/uploadFile.mjs'
 
 const handleCheckEnv = (targetKey) => {
   const rootDir = process.cwd()
-  // 使用path.join确保跨平台兼容性
-  const configFile = path.resolve(rootDir, path.join('config', 'config.mjs'))
-  const envFile = path.resolve(rootDir, '.env')
-  const targetEnvFile = targetKey
-    ? path.resolve(rootDir, `.env.${targetKey}`)
-    : null
+  const config = getConfigPaths(rootDir)
+  const env = loadEnvFiles(rootDir, targetKey)
 
-  // 调试信息
   devLog(`部署模块 - 工作目录: ${rootDir}`)
-  devLog(`部署模块 - 配置文件路径: ${configFile}`)
-  devLog(`部署模块 - 环境文件路径: ${envFile}`)
-  if (targetEnvFile) {
-    devLog(`部署模块 - 目标环境文件路径: ${targetEnvFile}`)
+  devLog(`部署模块 - 配置文件路径: ${config.resolved}`)
+  devLog(`部署模块 - 环境文件路径: ${env.resolved}`)
+  if (env.target) {
+    devLog(`部署模块 - 目标环境文件路径: ${env.target}`)
   }
 
-  // 检查文件是否存在
-  if (!fs.existsSync(configFile)) {
-    i18nLogNative('configFileNotExist', { file: configFile })
+  if (!config.exists) {
+    i18nLogNative('configFileNotExist', { file: config.resolved })
     process.exit(1)
   }
-
-  // 放宽检查：.env 或 .env.{targetKey} 任一存在即可
-  const hasEnv = fs.existsSync(envFile)
-  const hasTargetEnv = targetEnvFile && fs.existsSync(targetEnvFile)
-  if (!hasEnv && !hasTargetEnv) {
-    i18nLogNative('envFileNotExist', { file: envFile })
+  if (!env.exists) {
+    i18nLogNative('envFileNotExist', { file: env.resolved })
     process.exit(1)
   }
-
-  if (hasEnv) {
-    dotenv.config({ path: envFile, quiet: true })
+  if (shouldWarnLegacy(config)) {
+    i18nLogNative('path.legacyConfig', [
+      `config/${CONFIG_FILE_NAME}`,
+      `${CONFIG_DIR_NAME}/${CONFIG_FILE_NAME}`
+    ])
   }
-  if (hasTargetEnv) {
-    dotenv.config({ path: targetEnvFile, override: true, quiet: true })
-  }
-  return configFile
+  return config.resolved
 }
 
 export default async function launch(targetKey) {

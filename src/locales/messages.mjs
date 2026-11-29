@@ -17,7 +17,11 @@ const messages = {
     configFileNotExist: (file) => `配置文件不存在: ${file}`,
     configNoServers: '配置文件中没有servers对象',
     configLoadFail: (msg) => `加载配置文件失败: ${msg}`,
-    checkConfig: '请检查配置文件/config/config.mjs\n',
+    checkConfig: '请检查配置文件 .wukong-deploy/config.mjs\n',
+    path: {
+      legacyConfig: (legacy, primary) =>
+        `${e('⚠️', '[提示]')} 检测到旧版配置文件 ${legacy}，当前仍可读取；建议运行 wukong-deploy init 迁移到 ${primary}`
+    },
     envFileNotExist: (file) => `环境文件不存在: ${file}`,
     configFormatError: `${e('❌', '[错误]')} 配置文件格式错误，缺少 default.servers 对象`,
     configKeyNotFound: (key) =>
@@ -30,7 +34,11 @@ const messages = {
     filesExist: (files) => `\n${e('⚠️', '[提示]')} 以下文件已存在：${files}`,
     file: {
       confirmOverwrite: '是否要覆盖现有文件？',
-      overwriting: '正在覆盖文件...'
+      overwriting: '正在覆盖文件...',
+      confirmMigrate: '检测到旧版配置或环境文件，是否迁移到 .wukong-deploy/ 目录？（旧文件会保留）',
+      migrating: '正在迁移旧配置...',
+      migrated: (files) => `已迁移 ${files} 到 .wukong-deploy/（旧文件已保留，可自行删除）`,
+      gitignoreAdded: '已在 .gitignore 中追加 .wukong-deploy/ 忽略规则'
     },
     init: {
       starting: '正在初始化配置...',
@@ -64,12 +72,12 @@ const messages = {
       commandFailed: `${e('❌', '[失败]')} 命令失败：\${desc}`
     },
     backup: {
-      confirmClearBackup: '确认清空所有备份文件吗？此操作不可撤销。',
+      confirmClearBackup: '确认清空用户主目录中的所有备份文件吗？此操作不可撤销。',
       backupSuccess: (files, dir) => `已备份以下文件：\n${files} 到 \n${dir}`,
       noFilesToBackup: `${e('⚠️', '[提示]')} 没有可备份的文件。`,
-      noBackupDir: `${e('⚠️', '[提示]')} 备份目录不存在，无需清理。`,
+      noBackupDir: `${e('⚠️', '[提示]')} 用户主目录备份目录不存在，无需清理。`,
       clearCanceled: `${e('🚪', '[取消]')} 清理备份操作已取消。`,
-      clearSuccess: `${e('✅', '[完成]')} 备份目录已清空。`,
+      clearSuccess: `${e('✅', '[完成]')} 用户主目录备份已清空。`,
       clearFailed: (msg) => `${e('❌', '[错误]')} 清理备份目录失败：${msg}`
     },
     upload: {
@@ -109,7 +117,11 @@ const messages = {
     configFileNotExist: (file) => `Config file not found: ${file}`,
     configNoServers: 'No servers object in config file',
     configLoadFail: (msg) => `Failed to load config: ${msg}`,
-    checkConfig: 'Please check /config/config.mjs\n',
+    checkConfig: 'Please check .wukong-deploy/config.mjs\n',
+    path: {
+      legacyConfig: (legacy, primary) =>
+        `${e('⚠️', '[Notice]')} Legacy config ${legacy} is still in use; run wukong-deploy init to migrate to ${primary}`
+    },
     envFileNotExist: (file) => `Env file not found: ${file}`,
     configFormatError: `${e('❌', '[Error]')} Config file format error, missing default.servers`,
     configKeyNotFound: (key) =>
@@ -123,7 +135,11 @@ const messages = {
       `\n${e('⚠️', '[Notice]')} The following files already exist: ${files}`,
     file: {
       confirmOverwrite: 'Do you want to overwrite the existing file?',
-      overwriting: 'Overwriting files...'
+      overwriting: 'Overwriting files...',
+      confirmMigrate: 'Legacy config or env file found. Migrate to .wukong-deploy/? (Original files will be kept)',
+      migrating: 'Migrating legacy config...',
+      migrated: (files) => `Migrated ${files} to .wukong-deploy/ (original files kept; delete them manually if desired)`,
+      gitignoreAdded: 'Added .wukong-deploy/ to .gitignore'
     },
     init: {
       starting: 'Initializing configuration...',
@@ -161,12 +177,12 @@ const messages = {
     },
     backup: {
       confirmClearBackup:
-        'Are you sure you want to clear all backup files? This action cannot be undone.',
+        'Are you sure you want to clear all backups in your home directory? This action cannot be undone.',
       backupSuccess: (files, dir) => `Backed up files: \n${files} to \n${dir}`,
       noFilesToBackup: `${e('⚠️', '[Notice]')} No files to backup.`,
-      noBackupDir: `${e('⚠️', '[Notice]')} Backup directory does not exist, nothing to clear.`,
+      noBackupDir: `${e('⚠️', '[Notice]')} Home backup directory does not exist, nothing to clear.`,
       clearCanceled: `${e('🚪', '[Cancel]')} Backup clear operation cancelled.`,
-      clearSuccess: `${e('✅', '[Done]')} Backup directory cleared.`,
+      clearSuccess: `${e('✅', '[Done]')} Home backups cleared.`,
       clearFailed: (msg) =>
         `${e('❌', '[Error]')} Failed to clear backup directory: ${msg}`
     },

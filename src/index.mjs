@@ -5,9 +5,7 @@
  * @created: 2025-08-01 15:11
  */
 import dotenv from 'dotenv'
-import inquirer from 'inquirer'
 import fs from 'node:fs'
-import path from 'node:path'
 import process from 'node:process'
 import ora from 'ora'
 
@@ -19,6 +17,12 @@ import { backupFiles } from './utils/backupFiles.mjs'
 import { checkUpdateWithPatch } from './utils/checkUpdate.mjs'
 import { c } from './utils/colors.mjs'
 import { getServerList } from './utils/config-loader.mjs'
+import {
+  getBackupRoot,
+  getConfigPaths,
+  getEnvPaths,
+  loadEnvFiles
+} from './utils/configPaths.mjs'
 import { devLog } from './utils/devLog.mjs'
 import { doctor } from './utils/doctor.mjs'
 import { emojiEnabled } from './utils/emoji.mjs'
@@ -30,8 +34,7 @@ import { promptConfirm, promptSelect } from './utils/prompt.mjs'
 import { showEnv } from './utils/showEnv.mjs'
 import { showVersionInfo } from './utils/showVersionInfo.mjs'
 
-dotenv.config({ quiet: true })
-dotenv.config({ path: '.env.wukong', override: true, quiet: true })
+loadEnvFiles()
 
 // 不再需要读文件了，直接用 define 注入的常量
 
@@ -104,16 +107,9 @@ function parseArgs(argv) {
 
 function ensureInitialized(target) {
   const rootDir = process.cwd()
-  const configPath = path.join(rootDir, 'config', 'config.mjs')
-  const envPath = path.join(rootDir, '.env')
-  const wukongEnvPath = path.join(rootDir, '.env.wukong')
-  const targetEnvPath = target
-    ? path.join(rootDir, `.env.${target}`)
-    : null
-  if (
-    !fs.existsSync(configPath) ||
-    (!fs.existsSync(envPath) && !fs.existsSync(wukongEnvPath) && !(targetEnvPath && fs.existsSync(targetEnvPath)))
-  ) {
+  const config = getConfigPaths(rootDir)
+  const env = getEnvPaths(rootDir, target)
+  if (!config.exists || !env.exists) {
     i18nInfo('notInitialized')
     process.exit(1)
   }
@@ -242,7 +238,10 @@ const handlers = {
       await sendTelemetry('deployConfirm', { ...OPTION_EVENT }).catch(() => {})
       // 加载目标环境对应的 .env 文件，覆盖 .env 中的同名变量
       // 解决 spawn 子进程（如 npm run build:dev）继承错误环境变量的问题
-      dotenv.config({ path: `.env.${selected}`, override: true, quiet: true })
+      const targetEnv = getEnvPaths(process.cwd(), selected)
+      if (targetEnv.targetExists) {
+        dotenv.config({ path: targetEnv.target, override: true, quiet: true })
+      }
       await launch(selected)
       await sendTelemetry('deploySuccess', { ...OPTION_EVENT }).catch(() => {})
     } catch (e) {
@@ -286,21 +285,20 @@ const handlers = {
   async clear() {
     await sendTelemetry('clear', { ...OPTION_EVENT }).catch(() => {})
 
-    const backupDir = path.join(process.cwd(), 'backup')
+    const backupDir = getBackupRoot()
 
     if (!fs.existsSync(backupDir)) {
       i18nLogNative('backup.noBackupDir')
       process.exit(0)
     }
 
-    const confirm = await inquirer.prompt({
-      type: 'confirm',
-      name: 'confirm',
-      message: i18nGetRaw('backup.confirmClearBackup'),
-      default: false
-    })
+    const { confirmed } = await promptConfirm(
+      i18nGetRaw('backup.confirmClearBackup'),
+      false,
+      'confirmed'
+    )
 
-    if (!confirm.proceed) {
+    if (!confirmed) {
       i18nLogNative('backup.clearCanceled')
       process.exit(0)
     }
@@ -319,10 +317,13 @@ const handlers = {
     await sendTelemetry('backup', { ...OPTION_EVENT }).catch(() => {})
 
     const rootDir = process.cwd()
-    const configPath = path.join(rootDir, 'config', 'config.mjs')
-    const envPath = path.join(rootDir, '.env.wukong')
+    const config = getConfigPaths(rootDir)
+    const env = getEnvPaths(rootDir)
 
-    const success = await backupFiles(configPath, envPath)
+    const success = await backupFiles(config.resolved, env.resolved, {
+      configName: config.display,
+      envName: env.display
+    })
     process.exit(success ? 0 : 1)
   },
   async info() {

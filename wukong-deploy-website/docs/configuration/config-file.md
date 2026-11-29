@@ -6,7 +6,7 @@ sidebar_position: 1
 
 ## File Structure
 
-wukong-deploy uses `config/config.mjs` as its main configuration file. This is an ES Module file that should export a configuration object.
+wukong-deploy uses `.wukong-deploy/config.mjs` as its main configuration file. This is an ES Module file that should export a configuration object. Legacy `config/config.mjs` is still read as a fallback; run `wukong-deploy init` to migrate it into `.wukong-deploy/` (the original file is kept).
 
 Basic structure:
 

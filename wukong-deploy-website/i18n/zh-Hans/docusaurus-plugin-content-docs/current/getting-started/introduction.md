@@ -34,7 +34,7 @@ wukong-deploy init
 ```
 
 ```javascript
-// config/config.mjs
+// .wukong-deploy/config.mjs
 export default {
   servers: {
     dev: {

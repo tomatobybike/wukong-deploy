@@ -8,16 +8,15 @@ sidebar_position: 1
 
 ```
 project-root/
-├── .env.wukong            # 环境变量文件（服务器登陆密码等）
-├── backup/                # 配置备份文件夹
-│   ├── .env.wukong       # 备份 .env.wukong
-│   ├── config.mjs         # 备份 config.mjs
-├── config/                # 部署配置文件夹
+├── .wukong-deploy/        # wukong-deploy 配置与密钥目录（已加入 .gitignore）
 │   ├── config.mjs         # 部署配置文件
+│   ├── .env.wukong        # 环境变量文件（服务器登陆密码等）
 ├── logs/                  # 部署日志文件夹
 │   ├── 2020-08-08/        # 年月日日志文件夹
 │       ├── wukong.log     # 日志
 ```
+
+> 备份存放在 `~/.wukong-deploy/backups/`，不在项目目录内；旧版本遗留的项目 `backup/` 不会被修改。
 
 ## 最佳实践
 
