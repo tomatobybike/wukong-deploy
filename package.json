@@ -58,8 +58,7 @@
     "release:patch": "yarn lint && standard-version --release-as patch",
     "sort": "sort-package-json",
     "test": "node ./bin/cli.mjs deploy test",
-    "size:test": "npm pack && mkdir -p .tmp && cd .tmp && npm init -y && npm install ../wukong-deploy-*.tgz && du -sh node_modules",
-    "preinstall": "npx only-allow yarn"
+    "size:test": "npm pack && mkdir -p .tmp && cd .tmp && npm init -y && npm install ../wukong-deploy-*.tgz && du -sh node_modules"
   },
   "husky": {
     "hooks": {
