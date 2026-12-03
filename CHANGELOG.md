@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.2.50](https://github.com/tomatobybike/wukong-deploy/compare/v1.2.49...v1.2.50) (2026-12-03)
+
 ### [1.2.49](https://github.com/tomatobybike/wukong-deploy/compare/v1.2.48...v1.2.49) (2026-11-29)
 
 ### [1.2.48](https://github.com/tomatobybike/wukong-deploy/compare/v1.2.47...v1.2.48) (2026-11-29)
