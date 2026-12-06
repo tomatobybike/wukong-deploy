@@ -47,5 +47,8 @@ lint-staged.config.js
 
 
 
+# Release pending state
+.release-pending.json
+
 # Miscellaneous
 *.tgz
