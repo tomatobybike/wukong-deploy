@@ -29,7 +29,7 @@ function run(command, commandArgs, options = {}) {
 
 function capture(command, commandArgs) {
   const result = run(command, commandArgs, { stdio: ['ignore', 'pipe', 'pipe'], allowFailure: true });
-  return result.status === 0 ? String(result.stdout || '').trim() : null;
+  return result.status === 0 ? String(result.stdout || '').replace(/\s+$/, '') : null;
 }
 
 function readPackage() {
@@ -70,7 +70,8 @@ function workingTreeClean(allowReleaseFiles = false) {
   const releaseFiles = new Set(['package.json', 'yarn.lock', 'CHANGELOG.md', '.release-pending.json']);
   const unexpected = lines.filter((line) => {
     if (!allowReleaseFiles) return true;
-    return !releaseFiles.has(line.slice(3).trim());
+    const file = line.replace(/^.{2}\s/, '').trim();
+    return !releaseFiles.has(file);
   });
   return unexpected.length === 0;
 }
