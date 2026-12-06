@@ -110,6 +110,28 @@ function bumpVersion(type) {
   run('npx', ['standard-version', '--release-as', type, '--skip.commit', '--skip.tag', '--no-verify']);
 }
 
+function predictNextVersion(version, type) {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!match) return null;
+  const [major, minor, patch] = match.slice(1).map(Number);
+  if (type === 'major') return `${major + 1}.0.0`;
+  if (type === 'minor') return `${major}.${minor + 1}.0`;
+  return `${major}.${minor}.${patch + 1}`;
+}
+
+function restoreAfterFailedBump() {
+  for (const full of [PKG_FILE, LOCK_FILE, CHANGELOG_FILE]) {
+    if (!fs.existsSync(full)) continue;
+    const rel = path.relative(ROOT, full);
+    const tracked = capture('git', ['ls-files', '--error-unmatch', rel]) !== null;
+    if (tracked) {
+      run('git', ['checkout', '--', rel]);
+    } else {
+      fs.unlinkSync(full);
+    }
+  }
+}
+
 function finalize(pending) {
   console.log('🏷  提交版本文件并打 tag...');
   const files = ['package.json', 'yarn.lock', 'CHANGELOG.md'].filter((file) => fs.existsSync(path.join(ROOT, file)));
@@ -140,6 +162,7 @@ function main() {
   const pending = readPending();
   const published = npmPublishedVersion(name);
   const hasTag = tagExists(currentVersion);
+  const targetVersion = predictNextVersion(currentVersion, mode);
 
   console.log(`当前版本：${currentVersion}`);
   console.log(`npm 最新版本：${published || '未知'}`);
@@ -155,12 +178,10 @@ function main() {
       console.log(pending.version === currentVersion
         ? '计划：跳过 bump，直接重试 npm publish 并收尾'
         : `计划：停止并提示待发布状态版本 ${pending.version} 与 package.json 不一致`);
-    } else if (published === currentVersion && hasTag) {
-      console.log('计划：提示版本已发布并退出');
-    } else if (hasTag && published !== currentVersion) {
-      console.log('计划：停止并提示历史不一致状态');
+    } else if (targetVersion && (published === targetVersion || tagExists(targetVersion))) {
+      console.log(`计划：停止并提示目标版本 ${targetVersion} 已在 npm 发布或 tag 已存在`);
     } else {
-      console.log(`计划：bump ${mode} → npm publish → commit/tag/push`);
+      console.log(`计划：bump ${mode} → ${targetVersion || '新版本'} → npm publish → commit/tag/push`);
     }
     return;
   }
@@ -187,26 +208,20 @@ function main() {
     return;
   }
 
-  if (published === currentVersion && hasTag) {
-    console.log(`✅ ${currentVersion} 已发布到 npm 且 tag 已存在，无需重复发布`);
-    return;
-  }
-
-  if (hasTag && published !== currentVersion) {
-    console.error('❌ tag 已存在但 npm 未发布该版本，属于历史不一致状态，请人工处理后再发布');
-    process.exit(1);
-  }
-
-  if (published === currentVersion && !hasTag) {
-    console.error('❌ npm 已发布该版本但本地无对应 tag，请人工核对后处理');
-    process.exit(1);
-  }
-
   bumpVersion(mode);
 
   const next = readPackage();
+  const nextVersion = next.version;
+  const nextPublished = npmPublishedVersion(name) === nextVersion;
+  const nextHasTag = tagExists(nextVersion);
+  if (nextPublished || nextHasTag) {
+    restoreAfterFailedBump();
+    console.error(`❌ 目标版本 ${nextVersion} 已在 npm 发布或 tag 已存在，已撤销本次版本改动，请人工核对后重试`);
+    process.exit(1);
+  }
+
   const newPending = {
-    version: next.version,
+    version: nextVersion,
     previousVersion: currentVersion,
     baseCommit: capture('git', ['rev-parse', 'HEAD']),
     createdAt: new Date().toISOString(),
